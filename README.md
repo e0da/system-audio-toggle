@@ -10,11 +10,13 @@ Building requires the Xcode Command Line Tools.
 
 ## Install
 
-Install from the public tap: `brew install --cask e0da/tap/system-audio-toggle`. Releases are ad-hoc signed and not notarized, so macOS may block them on first launch.
+Download the app from [GitHub Releases](https://github.com/e0da/system-audio-toggle/releases). Releases are ad-hoc signed and not notarized, so macOS may block them on first launch.
 
 ## Build
 
 Run `sh build.sh` from this directory. The ad-hoc-signed app is written to `build/System Audio Toggle.app`; the existing app in the project root is not replaced. This build is not notarized.
+
+For Xcode development, open `SystemAudioToggle/SystemAudioToggle.xcodeproj`. The Xcode target uses macOS 12.0; the standalone universal build targets macOS 11.0. Configure signing locally.
 
 ## Use
 

@@ -11,6 +11,7 @@ jobs:
       - run: mise use --global shellcheck@0.10.0
       - run: mise run check
       - run: mise run build
+      - run: xcodebuild -project SystemAudioToggle/SystemAudioToggle.xcodeproj -scheme SystemAudioToggle -derivedDataPath build/xcode build CODE_SIGNING_ALLOWED=NO
       - run: ditto -c -k --keepParent "build/System Audio Toggle.app" "build/System Audio Toggle.zip"
       - uses: actions/upload-artifact@v4
         with:
