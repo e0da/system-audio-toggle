@@ -3,17 +3,20 @@ description = "Build the universal macOS app"
 run = "sh build.sh"
 
 [tasks.lint-swift]
-run = "xcrun swift-format lint --strict main.swift"
+run = "xcrun swift-format lint --strict RecordingPolicy.swift main.swift tests/RecordingPolicyTests.swift"
 
 [tasks.lint-shell]
 run = "shellcheck build.sh .githooks/pre-commit scripts/check-shell-preamble.sh"
 
 [tasks.typecheck]
-run = "xcrun swiftc -typecheck -warnings-as-errors -target arm64-apple-macos11 main.swift"
+run = "xcrun swiftc -typecheck -warnings-as-errors -target arm64-apple-macos11 RecordingPolicy.swift main.swift"
 
 [tasks.check]
 description = "Run lightweight checks"
-depends = ["shell-preamble", "lint-swift", "lint-shell", "typecheck"]
+depends = ["shell-preamble", "lint-swift", "lint-shell", "typecheck", "test-policy"]
 
 [tasks.shell-preamble]
 run = "sh scripts/check-shell-preamble.sh"
+
+[tasks.test-policy]
+run = "mkdir -p build && xcrun swiftc RecordingPolicy.swift tests/RecordingPolicyTests.swift -o build/policy-tests && build/policy-tests"
