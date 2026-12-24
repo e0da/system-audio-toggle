@@ -3,12 +3,53 @@ import AppKit
 import CoreAudio
 import Foundation
 
+enum AppNotice: Error {
+  case microphoneAccess, multiOutputMissing, blackHoleMissing, captureConfigurationFailed,
+    outputSwitchFailed
+  case recordingFailed(String)
+  case unexpected(String)
+
+  static let title = "System Audio Toggle"
+  static let dismissButton = "OK"
+  static let moreInfoButton = "More Info"
+
+  var message: String {
+    switch self {
+    case .microphoneAccess:
+      return
+        "Microphone access is needed to record BlackHole 2ch. Allow System Audio Toggle in System Settings > Privacy & Security > Microphone, then retry."
+    case .multiOutputMissing:
+      return
+        "System Audio + Speakers was not found. In Audio MIDI Setup, create a Multi-Output Device with BlackHole 2ch and your speakers, then name it System Audio + Speakers."
+    case .blackHoleMissing:
+      return "BlackHole 2ch was not found. Install BlackHole 2ch and retry."
+    case .captureConfigurationFailed:
+      return "Could not configure audio capture."
+    case .outputSwitchFailed:
+      return "Could not switch the audio output."
+    case .recordingFailed(let detail):
+      return "Recording failed: \(detail)"
+    case .unexpected(let detail):
+      return detail
+    }
+  }
+
+  var helpURL: URL? {
+    switch self {
+    case .microphoneAccess, .multiOutputMissing, .blackHoleMissing:
+      return URL(string: "https://github.com/e0da/system-audio-toggle/issues/1")
+    default:
+      return nil
+    }
+  }
+}
+
 final class Recorder: NSObject, NSApplicationDelegate, AVCaptureFileOutputRecordingDelegate {
   var session: AVCaptureSession?
   var output: AVCaptureAudioFileOutput?
   var previous: AudioObjectID = kAudioObjectUnknown
   var aggregate: AudioObjectID = kAudioObjectUnknown
-  var mode = "idle"
+  var mode: RecordingMode = .idle
   var quitting = false
 
   func deviceName(_ id: AudioObjectID) -> String {
@@ -31,10 +72,12 @@ final class Recorder: NSObject, NSApplicationDelegate, AVCaptureFileOutputRecord
       AudioObjectGetPropertyDataSize(
         AudioObjectID(kAudioObjectSystemObject), &address, 0, nil, &size) == noErr
     else { return [] }
+    guard size > 0, Int(size) % MemoryLayout<AudioObjectID>.size == 0 else { return [] }
     var result = [AudioObjectID](repeating: 0, count: Int(size) / MemoryLayout<AudioObjectID>.size)
-    let status = result.withUnsafeMutableBytes {
-      AudioObjectGetPropertyData(
-        AudioObjectID(kAudioObjectSystemObject), &address, 0, nil, &size, $0.baseAddress!)
+    let status = result.withUnsafeMutableBytes { buffer -> OSStatus in
+      guard let baseAddress = buffer.baseAddress else { return kAudioHardwareUnspecifiedError }
+      return AudioObjectGetPropertyData(
+        AudioObjectID(kAudioObjectSystemObject), &address, 0, nil, &size, baseAddress)
     }
     return status == noErr ? result : []
   }
@@ -81,11 +124,18 @@ final class Recorder: NSObject, NSApplicationDelegate, AVCaptureFileOutputRecord
     NSApp.dockTile.badgeLabel = active ? "REC" : nil
     NSApp.dockTile.display()
   }
-  func alert(_ message: String) {
+  func alert(_ notice: AppNotice) {
     let a = NSAlert()
-    a.messageText = "System Audio Toggle"
-    a.informativeText = message
-    a.runModal()
+    a.messageText = AppNotice.title
+    a.informativeText = notice.message
+    if notice.helpURL != nil {
+      a.addButton(withTitle: AppNotice.dismissButton)
+      a.addButton(withTitle: AppNotice.moreInfoButton)
+    }
+    let response = a.runModal()
+    if response == .alertSecondButtonReturn, let url = notice.helpURL {
+      NSWorkspace.shared.open(url)
+    }
   }
   func applicationDidFinishLaunching(_ notification: Notification) {
     let menu = NSMenu()
@@ -111,23 +161,24 @@ final class Recorder: NSObject, NSApplicationDelegate, AVCaptureFileOutputRecord
   }
   @objc func toggleMenu() { toggle() }
   func toggle() {
-    if mode == "idle" {
-      start()
-    } else if mode == "recording" {
-      mode = "stopping"
+    switch toggleDecision(for: mode) {
+    case .start: start()
+    case .stop:
+      mode = .stopping
       output?.stopRecording()
+    case .ignore: break
     }
   }
   func start() {
-    guard mode == "idle" else { return }
-    mode = "starting"
+    guard mode == .idle else { return }
+    mode = .starting
     AVCaptureDevice.requestAccess(for: .audio) { granted in
       DispatchQueue.main.async {
         if granted {
           self.beginCapture()
         } else {
-          self.mode = "idle"
-          self.alert("Microphone access is needed to record BlackHole 2ch.")
+          self.mode = .idle
+          self.alert(.microphoneAccess)
           if self.quitting { NSApp.reply(toApplicationShouldTerminate: true) }
         }
       }
@@ -137,11 +188,7 @@ final class Recorder: NSObject, NSApplicationDelegate, AVCaptureFileOutputRecord
     do {
       guard let target = devices().first(where: { deviceName($0) == "System Audio + Speakers" })
       else {
-        throw NSError(
-          domain: "Recorder", code: 1,
-          userInfo: [
-            NSLocalizedDescriptionKey: "System Audio + Speakers was not found in Audio MIDI Setup."
-          ])
+        throw AppNotice.multiOutputMissing
       }
       let audioDeviceTypes: [AVCaptureDevice.DeviceType]
       if #available(macOS 14.0, *) {
@@ -156,17 +203,13 @@ final class Recorder: NSObject, NSApplicationDelegate, AVCaptureFileOutputRecord
           $0.localizedName == "BlackHole 2ch"
         })
       else {
-        throw NSError(
-          domain: "Recorder", code: 2,
-          userInfo: [NSLocalizedDescriptionKey: "BlackHole 2ch was not found."])
+        throw AppNotice.blackHoleMissing
       }
       let input = try AVCaptureDeviceInput(device: device)
       let capture = AVCaptureSession()
       let file = AVCaptureAudioFileOutput()
       guard capture.canAddInput(input) && capture.canAddOutput(file) else {
-        throw NSError(
-          domain: "Recorder", code: 3,
-          userInfo: [NSLocalizedDescriptionKey: "Could not configure audio capture."])
+        throw AppNotice.captureConfigurationFailed
       }
       capture.addInput(input)
       capture.addOutput(file)
@@ -183,9 +226,7 @@ final class Recorder: NSObject, NSApplicationDelegate, AVCaptureFileOutputRecord
       aggregate = target
       previous = defaultOutput()
       guard setOutput(target) else {
-        throw NSError(
-          domain: "Recorder", code: 4,
-          userInfo: [NSLocalizedDescriptionKey: "Could not switch the audio output."])
+        throw AppNotice.outputSwitchFailed
       }
       file.startRecording(to: url, outputFileType: .m4a, recordingDelegate: self)
     } catch {
@@ -193,9 +234,9 @@ final class Recorder: NSObject, NSApplicationDelegate, AVCaptureFileOutputRecord
       session?.stopRunning()
       session = nil
       output = nil
-      mode = "idle"
+      mode = .idle
       icon(false)
-      alert(error.localizedDescription)
+      alert((error as? AppNotice) ?? .unexpected(error.localizedDescription))
       if quitting { NSApp.reply(toApplicationShouldTerminate: true) }
     }
   }
@@ -204,10 +245,10 @@ final class Recorder: NSObject, NSApplicationDelegate, AVCaptureFileOutputRecord
     from connections: [AVCaptureConnection]
   ) {
     DispatchQueue.main.async {
-      self.mode = "recording"
+      self.mode = .recording
       self.icon(true)
       if self.quitting {
-        self.mode = "stopping"
+        self.mode = .stopping
         output.stopRecording()
       }
     }
@@ -221,23 +262,26 @@ final class Recorder: NSObject, NSApplicationDelegate, AVCaptureFileOutputRecord
       self.session?.stopRunning()
       self.session = nil
       self.output = nil
-      self.mode = "idle"
+      self.mode = .idle
       self.icon(false)
-      if let error = error { self.alert("Recording failed: \(error.localizedDescription)") }
+      if let error = error { self.alert(.recordingFailed(error.localizedDescription)) }
       if self.quitting { NSApp.reply(toApplicationShouldTerminate: true) }
     }
   }
   func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-    if mode == "idle" {
+    switch terminationDecision(for: mode) {
+    case .now:
       restoreOutput()
       return .terminateNow
-    }
-    quitting = true
-    if mode == "recording" {
-      mode = "stopping"
+    case .stopAndWait:
+      quitting = true
+      mode = .stopping
       output?.stopRecording()
+      return .terminateLater
+    case .wait:
+      quitting = true
+      return .terminateLater
     }
-    return .terminateLater
   }
   func applicationWillTerminate(_ notification: Notification) { restoreOutput() }
 }
