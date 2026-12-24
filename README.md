@@ -8,6 +8,10 @@ Install BlackHole 2ch and create a Multi-Output Device in Audio MIDI Setup named
 
 Building requires the Xcode Command Line Tools.
 
+## Install
+
+Install from the public tap: `brew install --cask e0da/tap/system-audio-toggle`. Releases are ad-hoc signed and not notarized, so macOS may block them on first launch.
+
 ## Build
 
 Run `sh build.sh` from this directory. The ad-hoc-signed app is written to `build/System Audio Toggle.app`; the existing app in the project root is not replaced. This build is not notarized.
