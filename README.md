@@ -25,3 +25,7 @@ GitHub Actions builds an ad-hoc-signed, non-notarized app on macOS and uploads a
 ## License
 
 MIT; see LICENSE.
+
+## Development checks
+
+With mise, Xcode (including swift-format), and ShellCheck available, run `mise run check` for the lightweight check graph and `mise run build` for the universal app. To enable the repository pre-commit hook, run `git config --local core.hooksPath .githooks`. The hook runs the same check against the working tree. See AGENTS.md for repository conventions.

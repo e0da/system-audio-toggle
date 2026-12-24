@@ -9,7 +9,9 @@ DEST="build/System Audio Toggle.app"
 plutil -lint Info.plist
 mkdir -p "$APP/Contents/MacOS"
 cp Info.plist "$APP/Contents/Info.plist"
-xcrun swiftc main.swift -o "$APP/Contents/MacOS/SystemAudioToggle"
+xcrun swiftc -target arm64-apple-macos11.0 main.swift -o "$TMP/arm64"
+xcrun swiftc -target x86_64-apple-macos11.0 main.swift -o "$TMP/x86_64"
+xcrun lipo -create "$TMP/arm64" "$TMP/x86_64" -output "$APP/Contents/MacOS/SystemAudioToggle"
 xattr -cr "$APP"
 codesign --force --sign - "$APP"
 mkdir -p build

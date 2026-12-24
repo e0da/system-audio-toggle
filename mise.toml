@@ -1,0 +1,19 @@
+[tasks.build]
+description = "Build the universal macOS app"
+run = "sh build.sh"
+
+[tasks.lint-swift]
+run = "xcrun swift-format lint --strict main.swift"
+
+[tasks.lint-shell]
+run = "shellcheck build.sh .githooks/pre-commit scripts/check-shell-preamble.sh"
+
+[tasks.typecheck]
+run = "xcrun swiftc -typecheck -warnings-as-errors -target arm64-apple-macos11 main.swift"
+
+[tasks.check]
+description = "Run lightweight checks"
+depends = ["shell-preamble", "lint-swift", "lint-shell", "typecheck"]
+
+[tasks.shell-preamble]
+run = "sh scripts/check-shell-preamble.sh"

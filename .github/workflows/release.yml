@@ -1,0 +1,19 @@
+name: Release
+on:
+  release:
+    types: [published]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name }}
+      - run: sh build.sh
+      - run: ditto -c -k --keepParent "build/System Audio Toggle.app" "build/System-Audio-Toggle.zip"
+      - run: gh release upload "$TAG" "build/System-Audio-Toggle.zip"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
