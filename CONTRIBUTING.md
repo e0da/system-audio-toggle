@@ -7,3 +7,5 @@ Contributions, bug reports, and ideas are welcome. Search existing issues and pu
 3. Open a pull request describing the change, how it was tested, and any relevant issue.
 
 See [AGENTS.md](AGENTS.md) for repository conventions and the [README](README.md) for build and hook setup. Please be respectful and constructive in discussions.
+
+See [RELEASE.md](RELEASE.md) for version selection and release preparation.
