@@ -13,8 +13,8 @@
 
 /* Begin PBXFileReference section */
 		9B06E4DB30DDE54B0012A9F8 /* SystemAudioToggle.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SystemAudioToggle.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		9B06E4EA30DDE5860012A9F8 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = main.swift; path = ../main.swift; sourceTree = SOURCE_ROOT; };
-		9B06E4EC30DDE7170012A9F8 /* RecordingPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RecordingPolicy.swift; path = ../RecordingPolicy.swift; sourceTree = SOURCE_ROOT; };
+		9B06E4EA30DDE5860012A9F8 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = main.swift; path = ../src/swift/main.swift; sourceTree = SOURCE_ROOT; };
+		9B06E4EC30DDE7170012A9F8 /* RecordingPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RecordingPolicy.swift; path = ../src/swift/RecordingPolicy.swift; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */

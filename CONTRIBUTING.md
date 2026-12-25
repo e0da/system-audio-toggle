@@ -9,3 +9,5 @@ Contributions, bug reports, and ideas are welcome. Search existing issues and pu
 See [AGENTS.md](AGENTS.md) for repository conventions and the [README](README.md) for build and hook setup. Please be respectful and constructive in discussions.
 
 See [RELEASE.md](RELEASE.md) for version selection and release preparation.
+
+For model tooling, source layout, and the audio inventory, see [docs/modeling.md](docs/modeling.md).
