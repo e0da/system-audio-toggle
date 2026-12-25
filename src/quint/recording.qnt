@@ -23,7 +23,7 @@ module recording {
     state' = { mode: "idle", quitting: state.quitting, terminated: state.quitting },
   }
   action didFinish = all {
-    not(state.terminated), Set("recording", "stopping").contains(state.mode),
+    not(state.terminated), Set("starting", "recording", "stopping").contains(state.mode),
     state' = { mode: "idle", quitting: state.quitting, terminated: state.quitting },
   }
   action done = all { state.terminated, state' = state }
@@ -31,4 +31,6 @@ module recording {
   invariant validMode = Set("idle", "starting", "recording", "stopping").contains(state.mode)
   invariant terminatedIsIdle = not(state.terminated) or state.mode == "idle"
   invariant quittingIsNotRecording = not(state.quitting) or state.mode != "recording"
+  run finishDuringStartTest = init.then(toggle).then(didFinish).expect(state.mode == "idle")
+  run finishWhileQuittingTest = init.then(toggle).then(terminate).then(didFinish).expect(state.terminated)
 }
