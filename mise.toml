@@ -3,20 +3,47 @@ description = "Build the universal macOS app"
 run = "sh build.sh"
 
 [tasks.lint-swift]
-run = "xcrun swift-format lint --strict RecordingPolicy.swift main.swift tests/RecordingPolicyTests.swift"
+run = "xcrun swift-format lint --strict src/swift/RecordingPolicy.swift src/swift/main.swift tests/swift/RecordingPolicyTests.swift"
 
 [tasks.lint-shell]
 run = "shellcheck build.sh .githooks/pre-commit scripts/check-shell-preamble.sh"
 
 [tasks.typecheck]
-run = "xcrun swiftc -typecheck -warnings-as-errors -target arm64-apple-macos11 RecordingPolicy.swift main.swift"
+run = "xcrun swiftc -typecheck -warnings-as-errors -target arm64-apple-macos11 src/swift/RecordingPolicy.swift src/swift/main.swift"
 
 [tasks.check]
 description = "Run lightweight checks"
-depends = ["shell-preamble", "lint-swift", "lint-shell", "typecheck", "test-policy"]
+depends = ["shell-preamble", "lint-swift", "lint-shell", "typecheck", "test-policy", "model-check", "inventory-check"]
 
 [tasks.shell-preamble]
 run = "sh scripts/check-shell-preamble.sh"
 
 [tasks.test-policy]
-run = "mkdir -p build && xcrun swiftc RecordingPolicy.swift tests/RecordingPolicyTests.swift -o build/policy-tests && build/policy-tests"
+run = "mkdir -p build && xcrun swiftc src/swift/RecordingPolicy.swift tests/swift/RecordingPolicyTests.swift -o build/policy-tests && build/policy-tests"
+
+[tools]
+bun = "1.4.5"
+cue = "0.18.1"
+
+[tasks.model-check]
+description = "Validate CUE contracts and simulate the recording model"
+run = [
+  "cue vet src/cue/*.cue",
+  "cue vet -c -d '#System' src/cue/*.cue tests/cue/system-valid.json",
+  "! cue vet -c -d '#System' src/cue/*.cue tests/cue/system-invalid.json >/dev/null 2>&1",
+  "cue vet -c -d '#ModeTransition' src/cue/*.cue tests/cue/transition-valid.json",
+  "! cue vet -c -d '#ModeTransition' src/cue/*.cue tests/cue/transition-invalid.json >/dev/null 2>&1",
+  "bun run --bun quint typecheck src/quint/recording.qnt",
+  "bun run --bun quint run src/quint/recording.qnt --backend typescript --max-samples=1000 --max-steps=30 --verbosity=0",
+]
+
+[tasks.inventory-check]
+description = "Lint and typecheck the Core Audio inventory adapter"
+run = [
+  "xcrun swift-format lint --strict src/swift/AudioInventory.swift src/swift/CoreAudioDeviceSource.swift src/swift/tools/*.swift",
+  "xcrun swiftc -typecheck -warnings-as-errors src/swift/AudioInventory.swift src/swift/CoreAudioDeviceSource.swift src/swift/tools/*.swift",
+]
+
+[tasks.inventory]
+description = "Print a point-in-time Core Audio snapshot as JSON"
+run = "mkdir -p build && xcrun swiftc src/swift/AudioInventory.swift src/swift/CoreAudioDeviceSource.swift src/swift/tools/audio-inventory.swift -o build/audio-inventory && build/audio-inventory"

@@ -1,0 +1,5 @@
+{
+  "devDependencies": {
+    "@informalsystems/quint": "0.35.1"
+  }
+}

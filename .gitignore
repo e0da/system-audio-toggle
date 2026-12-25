@@ -5,3 +5,5 @@ build/
 # Xcode user state
 xcuserdata/
 *.xcuserstate
+
+node_modules/

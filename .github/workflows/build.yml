@@ -8,6 +8,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: jdx/mise-action@v2
+      - run: mise exec -- bun install --frozen-lockfile
       - run: mise use --global shellcheck@0.10.0
       - run: mise run check
       - run: mise run build
