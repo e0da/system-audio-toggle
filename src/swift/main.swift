@@ -105,22 +105,15 @@ final class Recorder: NSObject, NSApplicationDelegate, AVCaptureFileOutputRecord
     previous = kAudioObjectUnknown
   }
   func icon(_ active: Bool) {
-    let image = NSImage(size: NSSize(width: 512, height: 512), flipped: false) { _ in
-      (active ? NSColor.systemRed : NSColor.darkGray).setFill()
-      NSBezierPath(
-        roundedRect: NSRect(x: 24, y: 24, width: 464, height: 464), xRadius: 104, yRadius: 104
-      ).fill()
-      NSColor.white.setFill()
-      if active {
-        NSBezierPath(
-          roundedRect: NSRect(x: 164, y: 164, width: 184, height: 184), xRadius: 24, yRadius: 24
-        ).fill()
-      } else {
-        NSBezierPath(ovalIn: NSRect(x: 146, y: 146, width: 220, height: 220)).fill()
-      }
-      return true
+    let name = active ? "recording" : "idle"
+    if let url = Bundle.main.url(forResource: name, withExtension: "png"),
+      let image = NSImage(contentsOf: url)
+    {
+      image.size = NSSize(width: 512, height: 512)
+      NSApp.applicationIconImage = image
+    } else {
+      NSLog("Missing Dock icon asset: %@", name)
     }
-    NSApp.applicationIconImage = image
     NSApp.dockTile.badgeLabel = active ? "REC" : nil
     NSApp.dockTile.display()
   }

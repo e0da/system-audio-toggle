@@ -7,7 +7,8 @@ trap 'rm -rf "$TMP"' EXIT
 APP="$TMP/System Audio Toggle.app"
 DEST="build/System Audio Toggle.app"
 plutil -lint Info.plist
-mkdir -p "$APP/Contents/MacOS"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+cp SystemAudioToggle/SystemAudioToggle/Icons/*.png "$APP/Contents/Resources/"
 cp Info.plist "$APP/Contents/Info.plist"
 xcrun swiftc -target arm64-apple-macos11.0 src/swift/RecordingPolicy.swift src/swift/main.swift -o "$TMP/arm64"
 xcrun swiftc -target x86_64-apple-macos11.0 src/swift/RecordingPolicy.swift src/swift/main.swift -o "$TMP/x86_64"
