@@ -48,6 +48,10 @@ GitHub Actions builds an ad-hoc-signed, non-notarized app on macOS and uploads a
 
 MIT; see LICENSE.
 
+## Dock artwork
+
+Editable SVGs and their runtime PNG exports live in `SystemAudioToggle/SystemAudioToggle/Icons`. After editing an SVG, export a 1024 x 1024 transparent PNG with the same base name (`idle.png` or `recording.png`). The app loads the PNGs from its bundle; macOS supplies the REC badge separately.
+
 ## Development checks
 
 With mise, Xcode (including swift-format), and ShellCheck available, run `mise run check` for the lightweight check graph and `mise run build` for the universal app. To enable the repository pre-commit hook, run `git config --local core.hooksPath .githooks`. The hook runs the same check against the working tree. See AGENTS.md for repository conventions.
