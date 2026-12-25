@@ -12,7 +12,14 @@ jobs:
       - run: mise use --global shellcheck@0.10.0
       - run: mise run check
       - run: mise run build
-      - run: xcodebuild -project SystemAudioToggle/SystemAudioToggle.xcodeproj -scheme SystemAudioToggle -derivedDataPath build/xcode build CODE_SIGNING_ALLOWED=NO
+      - run: xcodebuild -project SystemAudioToggle/SystemAudioToggle.xcodeproj -scheme SystemAudioToggle -configuration Debug -derivedDataPath build/xcode build CODE_SIGNING_ALLOWED=NO
+      - name: Verify bundled Dock icons
+        run: |
+          set -eux
+          for app in "build/System Audio Toggle.app" "build/xcode/Build/Products/Debug/SystemAudioToggle.app"; do
+            test -s "$app/Contents/Resources/idle.png"
+            test -s "$app/Contents/Resources/recording.png"
+          done
       - run: ditto -c -k --keepParent "build/System Audio Toggle.app" "build/System Audio Toggle.zip"
       - uses: actions/upload-artifact@v4
         with:
