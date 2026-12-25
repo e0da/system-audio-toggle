@@ -14,7 +14,7 @@ xcrun swiftc -target arm64-apple-macos11.0 src/swift/RecordingPolicy.swift src/s
 xcrun swiftc -target x86_64-apple-macos11.0 src/swift/RecordingPolicy.swift src/swift/main.swift -o "$TMP/x86_64"
 xcrun lipo -create "$TMP/arm64" "$TMP/x86_64" -output "$APP/Contents/MacOS/SystemAudioToggle"
 xattr -cr "$APP"
-codesign --force --sign - "$APP"
+codesign --force --sign - --options runtime --entitlements SystemAudioToggle.entitlements "$APP"
 mkdir -p build
 rm -rf "$DEST"
 ditto "$APP" "$DEST"

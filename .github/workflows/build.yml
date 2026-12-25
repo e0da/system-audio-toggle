@@ -20,6 +20,20 @@ jobs:
             test -s "$app/Contents/Resources/idle.png"
             test -s "$app/Contents/Resources/recording.png"
           done
+      - name: Verify hardened audio entitlement
+        run: |
+          set -eu
+          xcodebuild -project SystemAudioToggle/SystemAudioToggle.xcodeproj -scheme SystemAudioToggle -configuration Release -derivedDataPath build/xcode-release CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO build
+          for app in "build/System Audio Toggle.app" "build/xcode-release/Build/Products/Release/SystemAudioToggle.app"; do
+            codesign --verify --strict "$app"
+            codesign -dv --verbose=4 "$app" 2>&1 | grep -E "flags=.*runtime"
+            codesign -d --entitlements - --xml "$app" > "$RUNNER_TEMP/entitlements.plist" 2>/dev/null
+            test "$(/usr/libexec/PlistBuddy -c "Print :com.apple.security.device.audio-input" "$RUNNER_TEMP/entitlements.plist")" = true
+            if /usr/libexec/PlistBuddy -c "Print :com.apple.security.get-task-allow" "$RUNNER_TEMP/entitlements.plist" >/dev/null 2>&1; then
+              echo "Unexpected get-task-allow entitlement in $app" >&2
+              exit 1
+            fi
+          done
       - run: ditto -c -k --keepParent "build/System Audio Toggle.app" "build/System Audio Toggle.zip"
       - uses: actions/upload-artifact@v4
         with:
